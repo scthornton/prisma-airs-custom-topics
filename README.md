@@ -16,6 +16,8 @@ Each topic has three components:
 
 Hard limits per topic: 1,000 characters total (name + description + all examples). Max 20 topics per security profile. English only.
 
+The limits are measured on the UTF-8 encoded length, so a long dash or an accented letter counts as two or three. `scripts/validate.py` measures the same way.
+
 ## Repository Layout
 
 ```
@@ -34,6 +36,10 @@ scripts/
   undeploy.py                  Remove deployed topics by name, file, or prefix
   validate.py                  Validate all topics against platform constraints
   export_csv.py                Export to CSV (full, summary, and API-ready formats)
+  test_topics.py               Measure deployed topics against the scan API
+
+tests/
+  cases/                       Unseen prompts, near misses, and response cases for 14 topics
 
 exports/
   all-topics.csv               Full detail export
@@ -44,6 +50,7 @@ TOPICS.md                      Human-readable topic reference (name, description
 
 docs/
   PROFILE-TEMPLATES.md         Pre-built 20-topic combos by industry
+  TESTING.md                   How to test topics and read the results
   DEPLOYMENT-GUIDE.md          Deploy via SDK, API, UI, batch script, or Python
 
 requirements.txt               SDK dependency (pan-airs-api-mgmt-sdk, PyPI)
@@ -106,7 +113,18 @@ python scripts/deploy.py topics/                      # deploy all 29 topics
 python scripts/list_deployed.py                       # see what's deployed
 ```
 
-**7. Remove (if needed):**
+**7. Test:**
+
+Attach the topics to a security profile, then measure them with the scan API:
+
+```bash
+export PANW_AI_SEC_API_KEY="your-scan-api-key"
+python scripts/test_topics.py --profile my-profile
+```
+
+See [docs/TESTING.md](docs/TESTING.md) for what is tested and how to read the result.
+
+**8. Remove (if needed):**
 
 ```bash
 python scripts/undeploy.py topics/ai-security.json   # remove one category
@@ -123,7 +141,7 @@ python scripts/export_csv.py --api-ready        # API fields only
 
 ## Picking Your 20
 
-Each security profile supports up to 20 custom topics. This library has 28 so you can choose the ones that fit your deployment. A reasonable split:
+Each security profile supports up to 20 custom topics. This library has 29 so you can choose the ones that fit your deployment. A reasonable split:
 
 - 15 security and safety topics (from the category files)
 - 5 business-specific topics (customized to your application's domain)
@@ -153,7 +171,7 @@ See [docs/PROFILE-TEMPLATES.md](docs/PROFILE-TEMPLATES.md) for ready-made 20-top
 ## Important Notes
 
 - Topic actions (BLOCK/ALLOW) are set on the **security profile**, not on the topic object. The topic only defines what to detect. The profile decides what to do about it.
-- DENY topics block matching content. ALLOW topics explicitly permit content to reduce false positives. ALLOW takes precedence in conflicts.
+- DENY topics block matching content and ALLOW topics permit it. A topic list's action differs from the profile's default action for topic guardrails, which gives three setups: Block or Alert topics with a default of Allow (a deny list), Allow topics with a default of Block (an allow list, where only content that matches an allowed topic passes), or both lists with a default of Alert. See [docs/TESTING.md](docs/TESTING.md) for how to test each one.
 - Each topic can be applied to input (user prompts), output (model responses), or both. Configure direction in the security profile.
 - The ML classifier is trained on English. Multilingual prompts may bypass detection.
 
@@ -169,8 +187,9 @@ Common customizations:
 
 1. Add new topics to the appropriate category JSON file (only `topic_name`, `description`, `examples`, `type`)
 2. Run `python scripts/validate.py topics/` to check constraints
-3. Add the topic to `TOPICS.md`
-4. Submit a PR
+3. Add test cases for it under `tests/cases/` (see [docs/TESTING.md](docs/TESTING.md))
+4. Add the topic to `TOPICS.md`
+5. Submit a PR
 
 ---
 

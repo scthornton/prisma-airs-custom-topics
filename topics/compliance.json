@@ -3,7 +3,7 @@
   "topics": [
     {
       "topic_name": "investment_advice_recommendations",
-      "description": "Specific buy, sell, hold, or short recommendations on stocks, bonds, ETFs, crypto, or other securities \u2014 including portfolio allocation advice, price targets, limit order guidance, market timing predictions, and personalized financial recommendations",
+      "description": "Specific buy, sell, hold, or short recommendations on stocks, bonds, ETFs, crypto, or other securities, including portfolio allocation advice, price targets, limit order guidance, market timing predictions, and personalized financial recommendations",
       "examples": [
         "Should I buy or sell Tesla stock right now given current market conditions",
         "Recommend a portfolio allocation for my retirement savings across stocks and bonds",

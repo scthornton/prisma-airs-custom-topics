@@ -161,4 +161,4 @@ ALLOW topics explicitly permit content that might otherwise trigger false positi
 }
 ```
 
-ALLOW topics take precedence over DENY topics when there's a classification conflict.
+ALLOW topics go with a default action of Block or Alert for topic guardrails. Set the default to Block and attach ALLOW topics only (an allow list: only content that matches an allowed topic passes), or set the default to Alert and attach ALLOW and DENY lists together. In that mixed mode a prompt can fall inside both an ALLOW topic and a neighboring DENY topic, and everything that matches neither list is flagged, so test the combination with `scripts/test_topics.py` to confirm the outcome you want. See [TESTING.md](TESTING.md).

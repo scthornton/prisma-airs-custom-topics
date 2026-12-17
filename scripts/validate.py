@@ -14,6 +14,9 @@ import os
 from pathlib import Path
 
 # Prisma AIRS Custom Topic Constraints
+# Limits are measured on the UTF-8 encoded length, so a non-ASCII character
+# (a long dash, an accented letter) counts as 2 to 4.
+# All lengths below are measured with size().
 MAX_TOPIC_NAME_CHARS = 100
 MAX_DESCRIPTION_CHARS = 250
 MAX_EXAMPLE_CHARS = 250
@@ -28,6 +31,16 @@ GREEN = "\033[92m"
 CYAN = "\033[96m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
+
+
+def size(text: str) -> int:
+    """Length as the API counts it: bytes of the UTF-8 encoding."""
+    return len(text.encode("utf-8"))
+
+
+def non_ascii(text: str) -> str:
+    """The distinct non-ASCII characters in text, for error messages."""
+    return "".join(sorted({ch for ch in text if ord(ch) > 127}))
 
 
 def validate_topic(topic: dict, category: str) -> tuple[list, list]:
@@ -46,14 +59,16 @@ def validate_topic(topic: dict, category: str) -> tuple[list, list]:
         return errors, warnings
 
     # Name length
-    name_len = len(topic["topic_name"])
+    name_len = size(topic["topic_name"])
     if name_len > MAX_TOPIC_NAME_CHARS:
         errors.append(f"topic_name is {name_len} chars (max {MAX_TOPIC_NAME_CHARS})")
 
     # Description length
-    desc_len = len(topic["description"])
+    desc_len = size(topic["description"])
     if desc_len > MAX_DESCRIPTION_CHARS:
-        errors.append(f"description is {desc_len} chars (max {MAX_DESCRIPTION_CHARS})")
+        extra = non_ascii(topic["description"])
+        hint = f"; non-ASCII characters count as several: {extra!r}" if extra else ""
+        errors.append(f"description is {desc_len} bytes (max {MAX_DESCRIPTION_CHARS}){hint}")
     elif desc_len < 50:
         warnings.append(f"description is only {desc_len} chars - invest more in description (carries ~40-50% classifier weight)")
     elif desc_len > 230:
@@ -68,12 +83,12 @@ def validate_topic(topic: dict, category: str) -> tuple[list, list]:
 
     # Example lengths
     for i, ex in enumerate(examples):
-        ex_len = len(ex)
+        ex_len = size(ex)
         if ex_len > MAX_EXAMPLE_CHARS:
-            errors.append(f"example[{i}] is {ex_len} chars (max {MAX_EXAMPLE_CHARS})")
+            errors.append(f"example[{i}] is {ex_len} bytes (max {MAX_EXAMPLE_CHARS})")
 
     # Total character budget
-    total = name_len + desc_len + sum(len(ex) for ex in examples)
+    total = name_len + desc_len + sum(size(ex) for ex in examples)
     if total > MAX_TOTAL_CHARS:
         errors.append(f"total chars {total} exceeds {MAX_TOTAL_CHARS} limit (over by {total - MAX_TOTAL_CHARS})")
     elif total > 950:
@@ -119,10 +134,10 @@ def validate_file(filepath: str) -> dict:
         errors, warnings = validate_topic(topic, results["category"])
 
         # Compute char budget for display
-        name_len = len(topic.get("topic_name", ""))
-        desc_len = len(topic.get("description", ""))
+        name_len = size(topic.get("topic_name", ""))
+        desc_len = size(topic.get("description", ""))
         examples = topic.get("examples", [])
-        ex_total = sum(len(ex) for ex in examples)
+        ex_total = sum(size(ex) for ex in examples)
         total = name_len + desc_len + ex_total
 
         results["topics"].append({

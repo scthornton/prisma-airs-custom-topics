@@ -9,3 +9,6 @@ build/
 .venv/
 venv/
 .sdk_demo/
+
+# Local test output
+test-results/
