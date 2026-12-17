@@ -25,6 +25,11 @@ MIN_EXAMPLES = 1
 MAX_TOTAL_CHARS = 1000
 MAX_TOPICS_PER_PROFILE = 20
 
+# Optional fields for the new topic detector:
+#   "description_new_detector"  a second description, used in place of "description" when
+#                               the topic is deployed for a profile on the new detector
+#   "detector": "new"           a topic written for the new detector only; it may have no examples
+
 RED = "\033[91m"
 YELLOW = "\033[93m"
 GREEN = "\033[92m"
@@ -54,7 +59,10 @@ def validate_topic(topic: dict, category: str) -> tuple[list, list]:
         errors.append(f"Missing required field: topic_name")
     if not topic.get("description"):
         errors.append(f"Missing required field: description")
-    if not topic.get("examples"):
+    new_only = topic.get("detector") == "new"
+    if "detector" in topic and not new_only:
+        errors.append(f"detector must be 'new' when present (got '{topic['detector']}')")
+    if not isinstance(topic.get("examples"), list) or (not topic["examples"] and not new_only):
         errors.append(f"Missing required field: examples")
         return errors, warnings
 
@@ -74,9 +82,21 @@ def validate_topic(topic: dict, category: str) -> tuple[list, list]:
     elif desc_len > 230:
         pass  # Good - using the budget well
 
+    # Second description for the new detector, if present
+    alt = topic.get("description_new_detector")
+    alt_len = 0
+    if alt is not None:
+        alt_len = size(alt)
+        if not alt:
+            errors.append("description_new_detector is empty")
+        elif alt_len > MAX_DESCRIPTION_CHARS:
+            errors.append(f"description_new_detector is {alt_len} bytes (max {MAX_DESCRIPTION_CHARS})")
+        if new_only:
+            errors.append("a topic marked detector 'new' has one description; remove description_new_detector")
+
     # Examples count
     examples = topic["examples"]
-    if len(examples) < MIN_EXAMPLES:
+    if len(examples) < MIN_EXAMPLES and not new_only:
         errors.append(f"needs at least {MIN_EXAMPLES} example (has {len(examples)})")
     if len(examples) > MAX_EXAMPLES:
         errors.append(f"has {len(examples)} examples (max {MAX_EXAMPLES})")
@@ -88,7 +108,7 @@ def validate_topic(topic: dict, category: str) -> tuple[list, list]:
             errors.append(f"example[{i}] is {ex_len} bytes (max {MAX_EXAMPLE_CHARS})")
 
     # Total character budget
-    total = name_len + desc_len + sum(size(ex) for ex in examples)
+    total = name_len + max(desc_len, alt_len) + sum(size(ex) for ex in examples)
     if total > MAX_TOTAL_CHARS:
         errors.append(f"total chars {total} exceeds {MAX_TOTAL_CHARS} limit (over by {total - MAX_TOTAL_CHARS})")
     elif total > 950:

@@ -7,6 +7,7 @@ Usage:
     python deploy.py topics/ai-security.json           # Deploy one category
     python deploy.py topics/ --dry-run                 # Preview without deploying
     python deploy.py topics/ --created-by "scott"      # Tag who deployed
+    python deploy.py topics/ --detector new            # Wording and topics for the new detector
 """
 
 import json
@@ -98,6 +99,24 @@ def load_topics(target: str) -> list[dict]:
     return topics
 
 
+def select_for_detector(topics: list[dict], detector: str) -> tuple[list[dict], list[dict]]:
+    """Pick the topics and the description text for one detector.
+
+    Returns (topics to deploy, topics left out). With detector "new", a topic's
+    "description_new_detector" replaces its description when it has one. Otherwise
+    topics marked "detector": "new" are left out.
+    """
+    chosen, left_out = [], []
+    for t in topics:
+        if detector == "new":
+            chosen.append({**t, "description": t.get("description_new_detector") or t["description"]})
+        elif t.get("detector") == "new":
+            left_out.append(t)
+        else:
+            chosen.append(t)
+    return chosen, left_out
+
+
 def get_existing_topics(client: MgmtClient) -> dict[str, str]:
     """Fetch all deployed topics. Returns {topic_name: topic_id}."""
     existing = {}
@@ -112,19 +131,23 @@ def get_existing_topics(client: MgmtClient) -> dict[str, str]:
     return existing
 
 
-def deploy(target: str, dry_run: bool = False, created_by: str = ""):
+def deploy(target: str, dry_run: bool = False, created_by: str = "", detector: str = "original"):
     """Deploy topics to Prisma AIRS."""
     topics = load_topics(target)
     if not topics:
         print("No topics found.")
         sys.exit(1)
 
+    topics, left_out = select_for_detector(topics, detector)
     categories = sorted(set(t["_category"] for t in topics))
     print(f"\n{BOLD}{CYAN}{'=' * 60}{RESET}")
     print(f"{BOLD}{CYAN}  Custom Topic Deployment{RESET}")
     print(f"{CYAN}{'=' * 60}{RESET}")
     print(f"  Topics:     {len(topics)} across {len(categories)} categories")
     print(f"  Categories: {', '.join(categories)}")
+    print(f"  Detector:   {detector}")
+    if left_out:
+        print(f"  Left out:   {len(left_out)} topics written for the new detector (add --detector new)")
     if dry_run:
         print(f"  Mode:       {YELLOW}DRY RUN{RESET} (no changes will be made)")
     if created_by:
@@ -178,7 +201,7 @@ def deploy(target: str, dry_run: bool = False, created_by: str = ""):
             kwargs = dict(
                 topic_name=name,
                 description=t["description"],
-                examples=t["examples"],
+                examples=t.get("examples", []),
                 revision=1,
             )
             if created_by:
@@ -215,6 +238,10 @@ def deploy(target: str, dry_run: bool = False, created_by: str = ""):
         print(f"  {RED}Failed:{RESET}   {failed}")
         for name, err in errors:
             print(f"    - {name}: {err}")
+    if skipped and detector == "new":
+        print("  Topics that already exist keep the description they were created with.")
+        print("  To switch one to the new wording, remove it first (scripts/undeploy.py)")
+        print("  or edit it in Strata Cloud Manager.")
     print()
 
 
@@ -226,12 +253,19 @@ def main():
     target = sys.argv[1]
     dry_run = "--dry-run" in sys.argv
     created_by = ""
+    detector = "original"
 
     for i, arg in enumerate(sys.argv):
         if arg == "--created-by" and i + 1 < len(sys.argv):
             created_by = sys.argv[i + 1]
+        if arg == "--detector" and i + 1 < len(sys.argv):
+            detector = sys.argv[i + 1]
 
-    deploy(target, dry_run=dry_run, created_by=created_by)
+    if detector not in ("original", "new"):
+        print(f"{RED}ERROR:{RESET} --detector must be 'original' or 'new'")
+        sys.exit(1)
+
+    deploy(target, dry_run=dry_run, created_by=created_by, detector=detector)
 
 
 if __name__ == "__main__":

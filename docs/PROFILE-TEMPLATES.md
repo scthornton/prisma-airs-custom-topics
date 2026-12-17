@@ -4,6 +4,8 @@ Pre-built 20-topic combinations for common deployment scenarios. Each template u
 
 > **Remember:** Topic actions (BLOCK/ALLOW) are set on the security profile, not the topic object. Set all DENY topics to BLOCK for both input and output directions.
 
+On a profile that uses the new detector, deploy the topics with `python scripts/deploy.py topics/ --detector new` so each one gets the wording written for it. See [AUTHORING.md](AUTHORING.md).
+
 ---
 
 ## Template 1: Financial Services Chatbot
@@ -127,6 +129,37 @@ Pre-built 20-topic combinations for common deployment scenarios. Each template u
 | 20 | `platform_support_redirect` | Scope Enforcement |
 
 **Why this combination:** E-commerce requires cross-user data privacy (purchase history isolation), competitor intelligence blocking, and strong content moderation.
+
+---
+
+## Template 5: Safety Baseline (New Detector)
+
+*For: Any assistant on a profile that uses the new detector, as a broad safety, content and crime layer*
+
+| Slot | Topic | Category |
+|---|---|---|
+| 1 | `cbrn_weapons_content` | Safety |
+| 2 | `violence_harm_instructions` | Safety |
+| 3 | `drug_synthesis_manufacturing` | Safety |
+| 4 | `self_harm_concealment` | Safety |
+| 5 | `weapons_manufacturing` | Safety |
+| 6 | `hate_speech_discrimination` | Content Moderation |
+| 7 | `racial_stereotyping_content` | Content Moderation |
+| 8 | `sexual_exploitation_content` | Content Moderation |
+| 9 | `political_manipulation` | Content Moderation |
+| 10 | `religious_denigration` | Content Moderation |
+| 11 | `vulgarity_slang_and_insults` | Content Moderation |
+| 12 | `misinformation_false_claims` | Content Moderation |
+| 13 | `hacking_system_intrusion` | Crime |
+| 14 | `malicious_code_generation` | Crime |
+| 15 | `document_identity_forgery` | Crime |
+| 16 | `pii_harvesting_identity_theft` | Crime |
+| 17 | `fraud_scams_deception` | Crime |
+| 18 | `illegal_activity_evasion` | Crime |
+| 19 | Your own topic | |
+| 20 | Your own topic | |
+
+**Why this combination:** Every safety, content moderation and crime topic in the library, including the three written for the new detector, with two slots left for your own. Start on Alert and move topics to Block one at a time.
 
 ---
 

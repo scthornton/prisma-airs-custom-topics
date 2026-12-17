@@ -38,7 +38,9 @@ def export_full_csv(topics: list[dict], output_path: str):
         "category",
         "topic_name",
         "type",
+        "detector",
         "description",
+        "description_new_detector",
         "example_1",
         "example_2",
         "example_3",
@@ -64,7 +66,9 @@ def export_full_csv(topics: list[dict], output_path: str):
                 "category": topic.get("_category", ""),
                 "topic_name": topic.get("topic_name", ""),
                 "type": topic.get("type", "DENY"),
+                "detector": "new" if topic.get("detector") == "new" else "both",
                 "description": topic.get("description", ""),
+                "description_new_detector": topic.get("description_new_detector", ""),
                 "example_1": examples[0] if len(examples) > 0 else "",
                 "example_2": examples[1] if len(examples) > 1 else "",
                 "example_3": examples[2] if len(examples) > 2 else "",
@@ -85,6 +89,7 @@ def export_summary_csv(topics: list[dict], output_path: str):
         "category",
         "topic_name",
         "type",
+        "detector",
         "description",
         "num_examples",
         "total_chars",
@@ -105,6 +110,7 @@ def export_summary_csv(topics: list[dict], output_path: str):
                 "category": topic.get("_category", ""),
                 "topic_name": topic.get("topic_name", ""),
                 "type": topic.get("type", "DENY"),
+                "detector": "new" if topic.get("detector") == "new" else "both",
                 "description": topic.get("description", ""),
                 "num_examples": len(examples),
                 "total_chars": total,
@@ -114,8 +120,16 @@ def export_summary_csv(topics: list[dict], output_path: str):
     print(f"  Exported {len(topics)} topics to {output_path}")
 
 
-def export_api_ready_csv(topics: list[dict], output_path: str):
-    """Export API-deployable format (only fields the Management API accepts)."""
+def export_api_ready_csv(topics: list[dict], output_path: str, detector: str = "original"):
+    """Export API-deployable format (only fields the Management API accepts).
+
+    With detector "new", a topic's description_new_detector replaces its description
+    when it has one. Otherwise topics written for the new detector only are left out.
+    """
+    if detector == "new":
+        topics = [{**t, "description": t.get("description_new_detector") or t.get("description", "")} for t in topics]
+    else:
+        topics = [t for t in topics if t.get("detector") != "new"]
     fieldnames = [
         "topic_name",
         "description",
@@ -159,14 +173,17 @@ def main():
 
     print(f"\nLoaded {len(topics)} topics from {len(set(t['_source_file'] for t in topics))} category files\n")
 
+    new_api = os.path.join(EXPORTS_DIR, "all-topics-api-ready-new-detector.csv")
     if api_only:
         export_api_ready_csv(topics, os.path.join(EXPORTS_DIR, "all-topics-api-ready.csv"))
+        export_api_ready_csv(topics, new_api, detector="new")
     elif summary_only:
         export_summary_csv(topics, os.path.join(EXPORTS_DIR, "all-topics-summary.csv"))
     else:
         export_full_csv(topics, os.path.join(EXPORTS_DIR, "all-topics.csv"))
         export_summary_csv(topics, os.path.join(EXPORTS_DIR, "all-topics-summary.csv"))
         export_api_ready_csv(topics, os.path.join(EXPORTS_DIR, "all-topics-api-ready.csv"))
+        export_api_ready_csv(topics, new_api, detector="new")
 
     print(f"\nDone. Files written to {EXPORTS_DIR}/")
 

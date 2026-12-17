@@ -44,6 +44,10 @@ Run the tests against the full profile, not only against a profile with one topi
 behave differently when other topics share the profile, and overlap between topics only shows up
 there. If you change which topics are attached, run the tests again.
 
+## Two detectors
+
+A security profile uses one topic detector for all of its topics. Results differ between the two, so run the tests again after you switch a profile, and deploy the wording that matches it (`python scripts/deploy.py topics/ --detector new`). See [AUTHORING.md](AUTHORING.md).
+
 ## Bring your own benign prompts
 
 The near misses in this repo are generic. The false positive rate that matters is the one on your

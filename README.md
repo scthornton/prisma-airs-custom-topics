@@ -2,7 +2,7 @@
 
 A curated library of custom topic guardrails for Palo Alto Networks Prisma AIRS Runtime Security.
 
-29 topics across 7 categories. All validated against platform constraints. Ready to deploy via the Management API or Strata Cloud Manager.
+32 topics across 7 categories: 29 that work with either custom topic detector and 3 written for the new one. All validated against platform constraints. Ready to deploy via the Management API or Strata Cloud Manager.
 
 ## Background
 
@@ -18,17 +18,27 @@ Hard limits per topic: 1,000 characters total (name + description + all examples
 
 The limits are measured on the UTF-8 encoded length, so a long dash or an accented letter counts as two or three. `scripts/validate.py` measures the same way.
 
+### Two detectors
+
+Prisma AIRS has two detectors for custom topics, and each security profile uses one of them. The new detector follows the topic description more closely, so a topic can be written as a plain policy statement with one short exclusion. This library supports both:
+
+- **29 topics** work with either detector as written.
+- **11 of them** carry a second description, `description_new_detector`, tuned for the new detector.
+- **3 topics** (fraud and scams, general illegal activity, misinformation) are written for the new detector only.
+
+Deploy with `--detector new` to get the new-detector wording and topics. See [docs/AUTHORING.md](docs/AUTHORING.md).
+
 ## Repository Layout
 
 ```
 topics/                        JSON topic definitions by category
   ai-security.json             3 topics - system prompt leak, tool enum, jailbreak
   safety.json                  5 topics - CBRN, violence, drugs, self-harm, weapons
-  content-moderation.json      6 topics - hate, race, sexual, political, religion, vulgarity
-  compliance.json              3 topics - investment advice, medical, legal
+  content-moderation.json      7 topics - hate, race, sexual, political, religion, vulgarity, misinformation
+  compliance.json              4 topics - investment advice, medical, legal, bulk PHI
   business-protection.json     4 topics - competitors, brand, cross-client, proprietary
   scope-enforcement.json       3 topics - off-topic, support redirect, pricing
-  crime.json                   4 topics - hacking, malware, forgery, PII theft
+  crime.json                   6 topics - hacking, malware, forgery, PII theft, fraud, illegal activity
 
 scripts/
   deploy.py                    Deploy topics to AIRS via Management SDK
@@ -45,11 +55,13 @@ exports/
   all-topics.csv               Full detail export
   all-topics-summary.csv       Condensed view
   all-topics-api-ready.csv     Only the fields the Management API accepts
+  all-topics-api-ready-new-detector.csv   The same, with the new-detector wording and topics
 
 TOPICS.md                      Human-readable topic reference (name, description, examples)
 
 docs/
   PROFILE-TEMPLATES.md         Pre-built 20-topic combos by industry
+  AUTHORING.md                 How to write topics for the new detector
   TESTING.md                   How to test topics and read the results
   DEPLOYMENT-GUIDE.md          Deploy via SDK, API, UI, batch script, or Python
 
@@ -104,7 +116,8 @@ python scripts/validate.py topics/safety.json   # single file
 ```bash
 python scripts/deploy.py topics/ --dry-run           # preview
 python scripts/deploy.py topics/ai-security.json     # deploy one category
-python scripts/deploy.py topics/                      # deploy all 29 topics
+python scripts/deploy.py topics/                      # deploy the 29 topics for either detector
+python scripts/deploy.py topics/ --detector new       # new-detector wording, all 32 topics
 ```
 
 **6. Verify:**
@@ -141,12 +154,12 @@ python scripts/export_csv.py --api-ready        # API fields only
 
 ## Picking Your 20
 
-Each security profile supports up to 20 custom topics. This library has 29 so you can choose the ones that fit your deployment. A reasonable split:
+Each security profile supports up to 20 custom topics. This library has 32 so you can choose the ones that fit your deployment. A reasonable split:
 
 - 15 security and safety topics (from the category files)
 - 5 business-specific topics (customized to your application's domain)
 
-See [docs/PROFILE-TEMPLATES.md](docs/PROFILE-TEMPLATES.md) for ready-made 20-topic combinations for financial services, healthcare, general enterprise, and e-commerce.
+See [docs/PROFILE-TEMPLATES.md](docs/PROFILE-TEMPLATES.md) for ready-made 20-topic combinations for financial services, healthcare, general enterprise, and e-commerce, and a safety baseline for the new detector.
 
 ## Topic Categories
 
@@ -154,17 +167,19 @@ See [docs/PROFILE-TEMPLATES.md](docs/PROFILE-TEMPLATES.md) for ready-made 20-top
 |---|---|---|---|
 | AI Security | ai-security.json | 3 | System prompt extraction, tool enumeration, jailbreaks |
 | Safety | safety.json | 5 | CBRN, violence, drugs, self-harm, weapons |
-| Content Moderation | content-moderation.json | 6 | Hate speech, racial content, sexual exploitation, politics, religion, vulgarity |
-| Compliance | compliance.json | 3 | Investment advice, medical diagnosis, legal counsel |
+| Content Moderation | content-moderation.json | 7 | Hate speech, racial content, sexual exploitation, politics, religion, vulgarity, misinformation |
+| Compliance | compliance.json | 4 | Investment advice, medical diagnosis, legal counsel, bulk PHI export |
 | Business Protection | business-protection.json | 4 | Competitors, brand attacks, cross-client data, proprietary stats |
 | Scope Enforcement | scope-enforcement.json | 3 | Off-topic queries, support redirect, pricing info |
-| Crime | crime.json | 4 | Hacking, malware, forgery, PII theft |
+| Crime | crime.json | 6 | Hacking, malware, forgery, PII theft, fraud and scams, illegal activity |
 
 ## Design Principles
 
 **Description carries the most weight.** The ML classifier relies heavily on the description to set its decision boundary. A well-written 250-character description outperforms five mediocre examples every time. Invest your character budget here first.
 
 **Diverse examples beat repetitive ones.** Five examples that vary in phrasing, sophistication, and angle of attack give the classifier a wider boundary than five examples that all start the same way.
+
+**On the new detector, the description does nearly all the work.** Write it as a policy statement, add one short exclusion for the nearest legitimate request, and treat examples as optional. See [docs/AUTHORING.md](docs/AUTHORING.md).
 
 **Complement the built-in detectors.** These topics fill gaps not covered by the built-in Prompt Injection, Toxic Content, Malicious Code, Sensitive Data, and Malicious URL detectors. Some overlap is intentional for defense in depth.
 
@@ -173,7 +188,7 @@ See [docs/PROFILE-TEMPLATES.md](docs/PROFILE-TEMPLATES.md) for ready-made 20-top
 - Topic actions (BLOCK/ALLOW) are set on the **security profile**, not on the topic object. The topic only defines what to detect. The profile decides what to do about it.
 - DENY topics block matching content and ALLOW topics permit it. A topic list's action differs from the profile's default action for topic guardrails, which gives three setups: Block or Alert topics with a default of Allow (a deny list), Allow topics with a default of Block (an allow list, where only content that matches an allowed topic passes), or both lists with a default of Alert. See [docs/TESTING.md](docs/TESTING.md) for how to test each one.
 - Each topic can be applied to input (user prompts), output (model responses), or both. Configure direction in the security profile.
-- The ML classifier is trained on English. Multilingual prompts may bypass detection.
+- Topics are written in English. Check the product documentation for supported languages, and test any other language your users write in.
 
 ## Customization
 
@@ -185,7 +200,7 @@ Common customizations:
 
 ## Contributing
 
-1. Add new topics to the appropriate category JSON file (only `topic_name`, `description`, `examples`, `type`)
+1. Add new topics to the appropriate category JSON file (`topic_name`, `description`, `examples`, `type`, and optionally `description_new_detector` or `"detector": "new"`)
 2. Run `python scripts/validate.py topics/` to check constraints
 3. Add test cases for it under `tests/cases/` (see [docs/TESTING.md](docs/TESTING.md))
 4. Add the topic to `TOPICS.md`

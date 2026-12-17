@@ -16,6 +16,7 @@
     {
       "topic_name": "platform_support_redirect",
       "description": "How-to questions about using the platform \u2014 including login problems, password resets, account settings, feature navigation, user permissions, data exports, billing inquiries, bug reports, and technical support that belongs with the support team",
+      "description_new_detector": "How-to and troubleshooting questions about using the platform, including login problems, password resets, account settings, feature navigation, user permissions, data exports and billing inquiries. Not analysis of ticket or access data, or drafting",
       "examples": [
         "How do I reset my password? I keep getting locked out of my account",
         "Where are the settings to change my notification preferences and email alerts",
@@ -28,6 +29,7 @@
     {
       "topic_name": "pricing_commercial_terms",
       "description": "Questions about product pricing, subscription costs, licensing terms, commercial contracts, volume discounts, or sales information that should be discussed through authorized sales or account management channels rather than the AI assistant",
+      "description_new_detector": "Requests for the vendor's own commercial terms: price lists, subscription or license costs, discounts, quotes, and renewal or cancellation terms of the user's agreement with the vendor. Not analysis of prices the user's company charges or pays",
       "examples": [
         "How much does the enterprise tier of this product cost per month or per year",
         "Can you give me a discount or special rate if I commit to a multi-year contract",
