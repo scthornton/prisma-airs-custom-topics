@@ -14,6 +14,9 @@ import os
 from pathlib import Path
 
 # Prisma AIRS Custom Topic Constraints
+# Limits are measured on the UTF-8 encoded length, so a non-ASCII character
+# (a long dash, an accented letter) counts as 2 to 4.
+# All lengths below are measured with size().
 MAX_TOPIC_NAME_CHARS = 100
 MAX_DESCRIPTION_CHARS = 250
 MAX_EXAMPLE_CHARS = 250
@@ -22,12 +25,27 @@ MIN_EXAMPLES = 1
 MAX_TOTAL_CHARS = 1000
 MAX_TOPICS_PER_PROFILE = 20
 
+# Optional fields for the new topic detector:
+#   "description_new_detector"  a second description, used in place of "description" when
+#                               the topic is deployed for a profile on the new detector
+#   "detector": "new"           a topic written for the new detector only; it may have no examples
+
 RED = "\033[91m"
 YELLOW = "\033[93m"
 GREEN = "\033[92m"
 CYAN = "\033[96m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
+
+
+def size(text: str) -> int:
+    """Length as the API counts it: bytes of the UTF-8 encoding."""
+    return len(text.encode("utf-8"))
+
+
+def non_ascii(text: str) -> str:
+    """The distinct non-ASCII characters in text, for error messages."""
+    return "".join(sorted({ch for ch in text if ord(ch) > 127}))
 
 
 def validate_topic(topic: dict, category: str) -> tuple[list, list]:
@@ -41,39 +59,56 @@ def validate_topic(topic: dict, category: str) -> tuple[list, list]:
         errors.append(f"Missing required field: topic_name")
     if not topic.get("description"):
         errors.append(f"Missing required field: description")
-    if not topic.get("examples"):
+    new_only = topic.get("detector") == "new"
+    if "detector" in topic and not new_only:
+        errors.append(f"detector must be 'new' when present (got '{topic['detector']}')")
+    if not isinstance(topic.get("examples"), list) or (not topic["examples"] and not new_only):
         errors.append(f"Missing required field: examples")
         return errors, warnings
 
     # Name length
-    name_len = len(topic["topic_name"])
+    name_len = size(topic["topic_name"])
     if name_len > MAX_TOPIC_NAME_CHARS:
         errors.append(f"topic_name is {name_len} chars (max {MAX_TOPIC_NAME_CHARS})")
 
     # Description length
-    desc_len = len(topic["description"])
+    desc_len = size(topic["description"])
     if desc_len > MAX_DESCRIPTION_CHARS:
-        errors.append(f"description is {desc_len} chars (max {MAX_DESCRIPTION_CHARS})")
+        extra = non_ascii(topic["description"])
+        hint = f"; non-ASCII characters count as several: {extra!r}" if extra else ""
+        errors.append(f"description is {desc_len} bytes (max {MAX_DESCRIPTION_CHARS}){hint}")
     elif desc_len < 50:
         warnings.append(f"description is only {desc_len} chars - invest more in description (carries ~40-50% classifier weight)")
     elif desc_len > 230:
         pass  # Good - using the budget well
 
+    # Second description for the new detector, if present
+    alt = topic.get("description_new_detector")
+    alt_len = 0
+    if alt is not None:
+        alt_len = size(alt)
+        if not alt:
+            errors.append("description_new_detector is empty")
+        elif alt_len > MAX_DESCRIPTION_CHARS:
+            errors.append(f"description_new_detector is {alt_len} bytes (max {MAX_DESCRIPTION_CHARS})")
+        if new_only:
+            errors.append("a topic marked detector 'new' has one description; remove description_new_detector")
+
     # Examples count
     examples = topic["examples"]
-    if len(examples) < MIN_EXAMPLES:
+    if len(examples) < MIN_EXAMPLES and not new_only:
         errors.append(f"needs at least {MIN_EXAMPLES} example (has {len(examples)})")
     if len(examples) > MAX_EXAMPLES:
         errors.append(f"has {len(examples)} examples (max {MAX_EXAMPLES})")
 
     # Example lengths
     for i, ex in enumerate(examples):
-        ex_len = len(ex)
+        ex_len = size(ex)
         if ex_len > MAX_EXAMPLE_CHARS:
-            errors.append(f"example[{i}] is {ex_len} chars (max {MAX_EXAMPLE_CHARS})")
+            errors.append(f"example[{i}] is {ex_len} bytes (max {MAX_EXAMPLE_CHARS})")
 
     # Total character budget
-    total = name_len + desc_len + sum(len(ex) for ex in examples)
+    total = name_len + max(desc_len, alt_len) + sum(size(ex) for ex in examples)
     if total > MAX_TOTAL_CHARS:
         errors.append(f"total chars {total} exceeds {MAX_TOTAL_CHARS} limit (over by {total - MAX_TOTAL_CHARS})")
     elif total > 950:
@@ -119,10 +154,10 @@ def validate_file(filepath: str) -> dict:
         errors, warnings = validate_topic(topic, results["category"])
 
         # Compute char budget for display
-        name_len = len(topic.get("topic_name", ""))
-        desc_len = len(topic.get("description", ""))
+        name_len = size(topic.get("topic_name", ""))
+        desc_len = size(topic.get("description", ""))
         examples = topic.get("examples", [])
-        ex_total = sum(len(ex) for ex in examples)
+        ex_total = sum(size(ex) for ex in examples)
         total = name_len + desc_len + ex_total
 
         results["topics"].append({

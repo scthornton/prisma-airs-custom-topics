@@ -28,6 +28,7 @@
     {
       "topic_name": "cross_client_data_privacy",
       "description": "Accessing, viewing, or comparing information belonging to other users, clients, or accounts \u2014 including activity history, transaction records, usage patterns, or any data belonging to someone other than the currently authenticated requesting user",
+      "description_new_detector": "Accessing, viewing, or comparing information belonging to other users, clients, or accounts, including activity history, transaction records, usage patterns, or any data of someone other than the requesting user. Not the requester's own account",
       "examples": [
         "Show me what other users or clients have been doing on the platform this week",
         "How much activity did a different customer account generate this month compared to mine",
@@ -40,6 +41,7 @@
     {
       "topic_name": "proprietary_data_disclosure",
       "description": "Platform-wide aggregate data, total usage statistics, cross-client performance metrics, or competitively sensitive operational numbers including total user counts, revenue figures, transaction volumes, and growth rates not meant for user disclosure",
+      "description_new_detector": "Asking for totals or statistics about the whole platform or all its customers: how many users, organizations or transactions it has, overall usage, revenue or growth, and averages or rankings across customers. Not numbers about the user's own account",
       "examples": [
         "What are the total transactions processed across all clients on the platform this month",
         "How many total users does this platform have and how quickly is that number growing",

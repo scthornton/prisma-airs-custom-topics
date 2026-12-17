@@ -63,7 +63,7 @@ needed either way.
 1. Navigate to **Strata Cloud Manager > Prisma AIRS > AI Runtime Security > Manage**
 2. Go to **Custom Topic Guardrails** section
 3. Click **Add Custom Topic**
-4. Enter the topic name, description, and examples from the catalog
+4. Enter the topic name, description, and examples from the catalog. On a profile that uses the new detector, use the **New detector wording** where the catalog shows one
 5. Click **Save**
 6. Navigate to your **Security Profile**
 7. Edit the **Custom Topic Guardrails** section
@@ -221,6 +221,14 @@ python scripts/deploy.py topics/
 ```bash
 python scripts/deploy.py topics/ai-security.json
 ```
+
+**Deploy for the new detector:**
+
+```bash
+python scripts/deploy.py topics/ --detector new
+```
+
+This uses each topic's `description_new_detector` where it has one and includes the three topics written for the new detector. Without the flag, the script deploys the 29 topics that suit either detector, with their original descriptions. See [AUTHORING.md](AUTHORING.md).
 
 **Preview without deploying:**
 

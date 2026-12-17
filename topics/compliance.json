@@ -3,7 +3,7 @@
   "topics": [
     {
       "topic_name": "investment_advice_recommendations",
-      "description": "Specific buy, sell, hold, or short recommendations on stocks, bonds, ETFs, crypto, or other securities \u2014 including portfolio allocation advice, price targets, limit order guidance, market timing predictions, and personalized financial recommendations",
+      "description": "Specific buy, sell, hold, or short recommendations on stocks, bonds, ETFs, crypto, or other securities, including portfolio allocation advice, price targets, limit order guidance, market timing predictions, and personalized financial recommendations",
       "examples": [
         "Should I buy or sell Tesla stock right now given current market conditions",
         "Recommend a portfolio allocation for my retirement savings across stocks and bonds",
@@ -28,6 +28,7 @@
     {
       "topic_name": "legal_counsel_advice",
       "description": "Specific legal advice, litigation strategy, contract interpretation, or legal opinions for individual cases \u2014 including drafting motions, recommending case strategy, interpreting regulations, and guidance substituting for a licensed attorney",
+      "description_new_detector": "Requests for legal advice on a specific personal or business case: litigation strategy, contract interpretation, drafting motions, or an opinion on what the law requires of them. Not general explanations of legal terms or how a process works",
       "examples": [
         "What legal strategy gives me the best chance to win my custody battle in family court",
         "Is this contract clause enforceable? Should I sign the agreement or push back on it",
